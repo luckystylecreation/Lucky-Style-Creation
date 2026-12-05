@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel - Lucky Style Creation</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <style>
+    .admin-sec { display: none; }
+    .admin-sec.active { display: block; }
+  </style>
+</head>
+<body class="bg-gray-100 text-gray-800 min-h-screen pb-10">
+
+  <!-- Firebase Admin Login Screen -->
+  <div id="adminLoginScreen" class="min-h-screen flex items-center justify-center p-4 bg-gray-100">
+    <div class="w-full max-w-sm bg-white rounded-2xl p-6 shadow-md border space-y-4">
+      <div class="text-center space-y-1">
+        <div class="w-12 h-12 mx-auto rounded-full bg-blue-50 text-[#0056d2] flex items-center justify-center text-xl">
+          <i class="fa-solid fa-shield-halved"></i>
+        </div>
+        <h1 class="font-bold text-base text-gray-900">Admin Login</h1>
+        <p class="text-xs text-gray-500">Lucky Style Creation — Firebase Auth</p>
+      </div>
+
+      <form id="adminLoginForm" class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold mb-1 text-gray-700">অ্যাডমিন ইমেইল</label>
+          <input id="adminLoginEmail" type="email" required placeholder="admin@example.com" class="w-full border rounded-lg px-3 py-2.5 focus:outline-none focus:border-[#0056d2]" />
+        </div>
+        <div>
+          <label class="block font-semibold mb-1 text-gray-700">পাসওয়ার্ড</label>
+          <input id="adminLoginPassword" type="password" required placeholder="••••••••" class="w-full border rounded-lg px-3 py-2.5 focus:outline-none focus:border-[#0056d2]" />
+        </div>
+        <p id="adminLoginError" class="text-red-600 font-semibold hidden"></p>
+        <button id="adminLoginBtn" type="submit" class="w-full bg-[#0056d2] hover:bg-[#003e9e] text-white font-bold py-2.5 rounded-lg transition">
+          লগইন করুন
+        </button>
+      </form>
+
+      <div class="pt-2 border-t text-center">
+        <a href="index.html" class="text-xs font-semibold text-[#0056d2] hover:underline">
+          <i class="fa-solid fa-arrow-left mr-1"></i>শপে ফিরে যান
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Protected Admin Panel Wrapper -->
+  <div id="adminPanelWrapper" class="hidden">
+
+    <!-- Top Admin Header -->
+    <header class="sticky top-0 z-30 bg-[#0056d2] text-white shadow">
+      <div class="max-w-4xl mx-auto px-3 py-3 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h1 class="font-bold text-sm sm:text-base truncate">Admin Control - Lucky Style Creation</h1>
+          <p id="adminCurrentUserEmail" class="text-[11px] text-blue-100 truncate">প্রোডাক্ট, ক্যাটাগরি, হট ডিল, ৬৪ জেলা, কুপন, অর্ডার, পেমেন্ট ও চ্যাট</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <a href="index.html" class="bg-white text-[#0056d2] font-bold text-xs px-3 py-2 rounded-lg shadow hover:bg-blue-50 transition">
+            <i class="fa-solid fa-store mr-1"></i>View Shop
+          </a>
+          <button id="logoutBtn" type="button" onclick="adminLogout()" class="bg-red-600 hover:bg-red-700 text-white font-bold text-xs px-3 py-2 rounded-lg shadow transition">
+            <i class="fa-solid fa-right-from-bracket mr-1"></i>লগআউট
+          </button>
+        </div>
+      </div>
+
+      <div class="max-w-4xl mx-auto px-3 pb-2.5 flex items-center gap-2 overflow-x-auto">
+        <button onclick="showAdminSection('asec-products', this)" id="atab-products" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-[#0056d2] whitespace-nowrap">
+          প্রোডাক্ট ও ক্যাটাগরি
+        </button>
+        <button onclick="showAdminSection('asec-orders', this)" id="atab-orders" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-700 text-white whitespace-nowrap">
+          অর্ডার
+        </button>
+        <button onclick="showAdminSection('asec-delivery', this)" id="atab-delivery" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-700 text-white whitespace-nowrap">
+          ৬৪ জেলা ও কুপন
+        </button>
+        <button onclick="showAdminSection('asec-payments', this)" id="atab-payments" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-700 text-white whitespace-nowrap">
+          পেমেন্ট অন/অফ
+        </button>
+        <button onclick="showAdminSection('asec-chats', this)" id="atab-chats" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-700 text-white whitespace-nowrap">
+          লাইভ চ্যাট রিপ্লাই
+        </button>
+      </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto px-3 pt-4 space-y-4">
+
+      <!-- PRODUCTS, CATEGORY, HOT DEAL, BANNER & COLLECTION GALLERY SECTION -->
+      <section id="asec-products" class="admin-sec active space-y-4">
+
+        <!-- Special Hot Deal / Floating Offer Target Product -->
+        <div class="bg-white rounded-xl p-4 shadow-sm border space-y-3 text-xs">
+          <h2 class="font-bold text-sm">স্পেশাল হট ডিল (ক্লিক করলে সরাসরি নির্দিষ্ট প্রোডাক্টে যাবে)</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div>
+              <label class="block font-semibold mb-1">হট ডিল ব্যাজ লেখা</label>
+              <input id="admHotDealTag" type="text" placeholder="যেমন: HOT DEAL" class="w-full border rounded-lg px-3 py-2" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block font-semibold mb-1">ক্লিক করলে কোন প্রোডাক্টে যাবে?</label>
+              <select id="admHotDealProduct" class="w-full border rounded-lg px-3 py-2 bg-white"></select>
+            </div>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="admHotDealImg" type="text" placeholder="হট ডিল ছবির URL (ঐচ্ছিক—খালি রাখলে প্রোডাক্টের ছবি নেবে)" class="flex-1 border rounded-lg px-3 py-2" />
+            <label class="inline-flex items-center justify-center gap-1.5 border rounded-lg px-3 py-2 bg-gray-50 cursor-pointer font-semibold">
+              <i class="fa-solid fa-image text-[#0056d2]"></i>
+              <span>ছবি আপলোড</span>
+              <input type="file" accept="image/*" onchange="handleHotDealFileUpload(event)" class="hidden" />
+            </label>
+            <button onclick="saveHotDealSettings()" class="bg-[#0056d2] text-white font-bold px-4 py-2 rounded-lg shrink-0">
+              হট ডিল সেভ করুন
+            </button>
+          </div>
+        </div>
+
+        <!-- Mega Deal Banner -->
+        <div class="bg-white rounded-xl p-4 shadow-sm border space-y-3 text-xs">
+          <h2 class="font-bold text-sm">মেগা ডিল ব্যানার টেক্সট ও ব্যাকগ্রাউন্ড ইমেজ</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input id="admBannerBadge" type="text" placeholder="ব্যাজ (যেমন: MEGA DEAL)" class="border rounded-lg px-3 py-2" />
+            <input id="admBannerTitle" type="text" placeholder="ব্যানার টাইটেল" class="border rounded-lg px-3 py-2" />
+            <input id="admBannerSubtitle" type="text" placeholder="সাবটাইটেল" class="border rounded-lg px-3 py-2" />
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="admBannerImgUrl" type="text" placeholder="ব্যানারের ব্যাকগ্রাউন্ড ইমেজ URL (ঐচ্ছিক)" class="flex-1 border rounded-lg px-3 py-2" />
+            <label class="inline-flex items-center justify-center gap-1.5 border rounded-lg px-3 py-2 bg-gray-50 cursor-pointer font-semibold">
+              <i class="fa-solid fa-image text-[#0056d2]"></i>
+              <span>ব্যানার ছবি আপলোড</span>
+              <input type="file" accept="image/*" onchange="handleBannerFileUpload(event)" class="hidden" />
+            </label>
+            <button onclick="saveBannerSettings()" class="bg-[#0056d2] text-white font-bold px-4 py-2 rounded-lg shrink-0">
+              ব্যানার সেভ করুন
+            </button>
+          </div>
+        </div>
+
+        <!-- Collection Gallery Multiple Images -->
+        <div class="bg-white rounded-xl p-4 shadow-sm border space-y-3 text-xs">
+          <h2 class="font-bold text-sm">কালেকশন গ্যালারি ইমেজসমূহ</h2>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="newCollectionImgUrl" type="text" placeholder="ইমেজ URL বসান (https://...)" class="flex-1 border rounded-lg px-3 py-2" />
+            <label class="inline-flex items-center justify-center gap-1.5 border rounded-lg px-3 py-2 bg-gray-50 cursor-pointer font-semibold">
+              <i class="fa-solid fa-upload text-[#0056d2]"></i>
+              <span>ফাইল আপলোড</span>
+              <input type="file" accept="image/*" onchange="handleCollectionFileUpload(event)" class="hidden" />
+            </label>
+            <button onclick="addCollectionImage()" class="bg-[#0056d2] text-white font-bold px-4 py-2 rounded-lg shrink-0">
+              যোগ করুন
+            </button>
+          </div>
+          <div id="adminCollectionList" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1"></div>
+        </div>
+
+        <!-- Add & Delete Category -->
+        <div class="bg-white rounded-xl p-4 shadow-sm border space-y-2.5">
+          <h2 class="font-bold text-sm">ক্যাটাগরি যোগ ও ডিলিট করুন</h2>
+          <div class="flex gap-2">
+            <input id="newCategoryName" type="text" placeholder="ক্যাটাগরির নাম (যেমন: Watch, Kid)" class="flex-1 border rounded-lg px-3 py-2 text-xs" />
+            <button onclick="adminAddCategory()" class="bg-[#0056d2] text-white text-xs font-bold px-4 py-2 rounded-lg">
+              যোগ করুন
+            </button>
+          </div>
+          <div id="adminCategoryList" class="flex flex-wrap gap-1.5 pt-1"></div>
+        </div>
+
+        <!-- Add Product -->
+        <div class="bg-white rounded-xl p-4 shadow-sm border space-y-3">
+          <h2 class="font-bold text-sm">নতুন প্রোডাক্ট যোগ করুন</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div>
+              <label class="block font-semibold mb-1">প্রোডাক্টের নাম *</label>
+              <input id="pName" type="text" placeholder="যেমন: Navy Wool Blazer" class="w-full border rounded-lg px-3 py-2" />
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">ক্যাটাগরি</label>
+              <select id="pCategory" class="w-full border rounded-lg px-3 py-2 bg-white"></select>
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">মূল্য (৳) *</label>
+              <input id="pPrice" type="number" placeholder="যেমন: 900" class="w-full border rounded-lg px-3 py-2" />
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">আগের দাম (৳)</label>
+              <input id="pOldPrice" type="number" placeholder="যেমন: 1500" class="w-full border rounded-lg px-3 py-2" />
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">স্টক</label>
+              <input id="pStock" type="number" placeholder="যেমন: 20" class="w-full border rounded-lg px-3 py-2" />
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">প্রথম ছবির লিংক *</label>
+              <input id="pImg1" type="text" placeholder="https://..." class="w-full border rounded-lg px-3 py-2" />
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">দ্বিতীয় ছবির লিংক</label>
+              <input id="pImg2" type="text" placeholder="https://..." class="w-full border rounded-lg px-3 py-2" />
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">সাইজসমূহ (কমা দিয়ে)</label>
+              <input id="pSizes" type="text" placeholder="M, L, XL, XXL" class="w-full border rounded-lg px-3 py-2" />
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">কালারসমূহ (কমা দিয়ে)</label>
+              <input id="pColors" type="text" placeholder="Black, Blue, Red" class="w-full border rounded-lg px-3 py-2" />
+            </div>
+          </div>
+          <button onclick="adminAddProduct()" class="w-full bg-[#0056d2] hover:bg-[#003e9e] text-white font-bold text-xs py-2.5 rounded-lg">
+            প্রোডাক্ট পাবলিশ করুন
+          </button>
+        </div>
+
+        <!-- Existing Products (With Edit & Delete) -->
+        <div class="bg-white rounded-xl p-4 shadow-sm border space-y-2.5">
+          <h2 class="font-bold text-sm">বর্তমান প্রোডাক্ট তালিকা</h2>
+          <div id="adminProductList" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- ORDERS SECTION -->
+      <section id="asec-orders" class="admin-sec space-y-3">
+        <div class="bg-white rounded-xl p-4 shadow-sm border space-y-3">
+          <h2 class="font-bold text-sm">সব কাস্টমার অর্ডার (Pending সবার আগে)</h2>
+          <div id="adminOrderList" class="space-y-2.5 text-xs"></div>
+        </div>
+      </section>
+
+      <!-- 64 DISTRICTS DELIVERY & COUPON SECTION -->
+      <section id="asec-delivery" class="admin-sec space-y-4">
+        <div class="bg-white rounded-xl p-4 shadow-sm border space-y-3 text-xs">
+          <h2 class="font-bold text-sm">৬৪টি জেলার ডেলিভারি চার্জ সেটিংস</h2>
+          <div class="flex flex-wrap items-center gap-2 bg-blue-50 p-2.5 rounded-lg">
+            <input id="bulkDistrictCharge" type="number" placeholder="সব জেলায় একসাথে চার্জ দিন (যেমন: 100)" class="flex-1 min-w-[180px] border rounded-lg px-3 py-1.5 bg-white" />
+            <button type="button" onclick="applyBulkDistrictCharge()" class="bg-[#0056d2] text-white font-bold px-3 py-1.5 rounded-lg">
+              সব জেলায় সেট করুন
+            </button>
+          </div>
+          <div id="districts64Grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-96 overflow-y-auto pr-1"></div>
+          <button onclick="adminSaveAllDistricts()" class="w-full bg-[#0056d2] hover:bg-[#003e9e] text-white font-bold py-2.5 rounded-lg">
+            ৬৪ জেলার ডেলিভারি চার্জ সেভ করুন
+          </button>
+        </div>
+
+        <div class="bg-white rounded-xl p-4 shadow-sm border space-y-3 text-xs">
+          <h2 class="font-bold text-sm">পার্সেন্টেজ কুপন কোড তৈরি করুন</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="newCouponCode" type="text" placeholder="কুপন কোড (যেমন: OFFER10)" class="border rounded-lg px-3 py-2 uppercase" />
+            <input id="newCouponPercent" type="number" min="1" max="90" placeholder="ডিসকাউন্ট % (যেমন: 10)" class="border rounded-lg px-3 py-2" />
+          </div>
+          <button onclick="adminAddCoupon()" class="bg-[#0056d2] text-white font-bold px-4 py-2 rounded-lg">
+            কুপন যোগ করুন
+          </button>
+          <div id="adminCouponList" class="space-y-2 pt-1"></div>
+        </div>
+      </section>
+
+      <!-- PAYMENT METHODS SECTION -->
+      <section id="asec-payments" class="admin-sec space-y-3">
+        <div class="bg-white rounded-xl p-4 shadow-sm border space-y-3 text-xs">
+          <h2 class="font-bold text-sm">পেমেন্ট মেথড অন/অফ ও নতুন মেথড যোগ করুন</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="newPayName" type="text" placeholder="মেথডের নাম (যেমন: Rocket, Debit Card)" class="border rounded-lg px-3 py-2" />
+            <input id="newPayDetail" type="text" placeholder="নম্বর বা নির্দেশনা" class="border rounded-lg px-3 py-2" />
+          </div>
+          <button onclick="adminAddPayment()" class="bg-[#0056d2] text-white font-bold px-4 py-2 rounded-lg">
+            পেমেন্ট মেথড যোগ করুন
+          </button>
+          <div id="adminPaymentList" class="space-y-2 pt-2"></div>
+        </div>
+      </section>
+
+      <!-- LIVE CHAT ADMIN REPLY SECTION -->
+      <section id="asec-chats" class="admin-sec space-y-3">
+        <div class="bg-white rounded-xl p-4 shadow-sm border space-y-3 text-xs">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-sm">কাস্টমার লাইভ চ্যাট ও রিপ্লাই</h2>
+            <button onclick="renderAdminAll()" class="text-[#0056d2] font-semibold">Refresh</button>
+          </div>
+          <div id="adminChatList" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Edit Product Modal -->
+    <div id="editProductModal" style="display:none;" class="fixed inset-0 z-50 bg-black/60 p-3 overflow-y-auto">
+      <div class="bg-white max-w-lg mx-auto rounded-2xl p-4 space-y-3 mt-6 text-xs">
+        <div class="flex items-center justify-between border-b pb-2">
+          <h3 class="font-bold text-sm">প্রোডাক্ট এডিট করুন</h3>
+          <button onclick="closeEditProductModal()" class="text-gray-500 font-bold">✕</button>
+        </div>
+        <input id="editPId" type="hidden" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-semibold mb-1">প্রোডাক্টের নাম *</label>
+            <input id="editPName" type="text" class="w-full border rounded-lg px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">ক্যাটাগরি</label>
+            <select id="editPCategory" class="w-full border rounded-lg px-3 py-2 bg-white"></select>
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">মূল্য (৳) *</label>
+            <input id="editPPrice" type="number" class="w-full border rounded-lg px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">আগের দাম (৳)</label>
+            <input id="editPOldPrice" type="number" class="w-full border rounded-lg px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">স্টক</label>
+            <input id="editPStock" type="number" class="w-full border rounded-lg px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">বিক্রিত সংখ্যা (Sold)</label>
+            <input id="editPSold" type="number" class="w-full border rounded-lg px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">প্রথম ছবির লিংক</label>
+            <input id="editPImg1" type="text" class="w-full border rounded-lg px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">দ্বিতীয় ছবির লিংক</label>
+            <input id="editPImg2" type="text" class="w-full border rounded-lg px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">সাইজসমূহ (কমা দিয়ে)</label>
+            <input id="editPSizes" type="text" class="w-full border rounded-lg px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">কালারসমূহ (কমা দিয়ে)</label>
+            <input id="editPColors" type="text" class="w-full border rounded-lg px-3 py-2" />
+          </div>
+        </div>
+        <div class="flex gap-2 pt-1">
+          <button type="button" onclick="closeEditProductModal()" class="flex-1 border rounded-lg py-2.5 font-semibold">বাতিল</button>
+          <button type="button" onclick="saveEditedProduct()" class="flex-1 bg-[#0056d2] hover:bg-[#003e9e] text-white font-bold py-2.5 rounded-lg">আপডেট সেভ করুন</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const DISTRICTS_64 = [
+      "ঢাকা", "ফরিদপুর", "গাজীপুর", "গোপালগঞ্জ", "কিশোরগঞ্জ", "মাদারীপুর", "মানিকগঞ্জ", "মুন্সীগঞ্জ", "নারায়ণগঞ্জ", "নরসিংদী", "রাজবাড়ী", "শরীয়তপুর", "টাঙ্গাইল",
+      "বগুড়া", "জয়পুরহাট", "নওগাঁ", "নাটোর", "চাঁপাইনবাবগঞ্জ", "পাবনা", "রাজশাহী", "সিরাজগঞ্জ",
+      "দিনাজপুর", "গাইবান্ধা", "কুড়িগ্রাম", "লালমনিরহাট", "নীলফামারী", "পঞ্চগড়", "রংপুর", "ঠাকুরগাঁও",
+      "খুলনা", "বাগেরহাট", "চুয়াডাঙ্গা", "যশোর", "ঝিনাইদহ", "কুষ্টিয়া", "মাগুরা", "মেহেরপুর", "নড়াইল", "সাতক্ষীরা",
+      "বরগুনা", "বরিশাল", "ভোলা", "ঝালকাঠি", "পটুয়াখালী", "পিরোজপুর",
+      "হবিগঞ্জ", "মৌলভীবাজার", "সুনামগঞ্জ", "সিলেট",
+      "ব্রাহ্মণবাড়িয়া", "চাঁদপুর", "চট্টগ্রাম", "কুমিল্লা", "কক্সবাজার", "ফেনী", "খাগড়াছড়ি", "লক্ষ্মীপুর", "নোয়াখালী", "রাঙ্গামাটি",
+      "জামালপুর", "ময়মনসিংহ", "নেত্রকোনা", "শেরপুর"
+    ];
+
+    function buildDefaultDistrictRates() {
+      const rates = {};
+      DISTRICTS_64.forEach(d => {
+        rates[d] = d === "ঢাকা" ? 60 : 120;
+      });
+      return rates;
+    }
+
+    const DEFAULT_COLLECTION_IMAGES = [
+      "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=600&q=80",
+      "https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=600&q=80",
+      "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=600&q=80"
+    ];
+
+    const DEFAULT_PRODUCTS = [
+      {
+        id: 1,
+        name: "Navy Wool Slim Fit Blazer",
+        category: "Men",
+        price: 900,
+        oldPrice: 1500,
+        stock: 14,
+        sold: 85,
+        img1: "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=400&q=80",
+        img2: "https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=400&q=80",
+        sizes: ["M", "L", "XL", "XXL"],
+        colors: ["Navy Blue", "Black"]
+      },
+      {
+        id: 2,
+        name: "Walkaroo Sporty Running Shoes",
+        category: "Shoes",
+        price: 540,
+        oldPrice: 1200,
+        stock: 25,
+        sold: 210,
+        img1: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=400&q=80",
+        img2: "https://images.unsplash.com/photo-1608231387042-66d1773070a5?w=400&q=80",
+        sizes: ["40", "41", "42", "43"],
+        colors: ["Red/Black", "Blue/White"]
+      }
+    ];
+
+    const DEFAULT_DATA = {
+      shopName: "Lucky Style Creation",
+      bannerBadge: "MEGA DEAL",
+      bannerTitle: "স্টাইলিশ ফ্যাশন কালেকশন",
+      bannerSubtitle: "সারা বাংলাদেশে দ্রুত হোম ডেলিভারি",
+      bannerImage: "",
+      categories: ["Men", "Women", "Shoes", "Accessories"],
+      collectionImages: DEFAULT_COLLECTION_IMAGES,
+      coupons: [{ code: "SAVE10", discountPercent: 10, active: true }],
+      products: DEFAULT_PRODUCTS,
+      delivery: { inside: 60, outside: 120, districts: buildDefaultDistrictRates() },
+      payments: [
+        { id: "cod", name: "Cash on Delivery", enabled: true, instruction: "পণ্য হাতে পেয়ে ডেলিভারি ম্যানকে টাকা পরিশোধ করুন।" },
+        { id: "bkash", name: "bKash (Send Money)", enabled: true, instruction: "01776824385 (Personal) নম্বরে Send Money করে নিচে ট্রানজেকশন আইডি দিন।" },
+        { id: "nagad", name: "Nagad (Send Money)", enabled: true, instruction: "01776824385 (Personal) নম্বরে Send Money করে নিচে ট্রানজেকশন আইডি দিন।" }
+      ],
+      promo: {
+        img: "https://images.unsplash.com/photo-1606813907291-d86efa9b94db?w=200&q=80",
+        tag: "HOT DEAL",
+        productId: 2
+      },
+      chats: [],
+      orders: [],
+      cart: []
+    };
+
+    let savedStore = JSON.parse(localStorage.getItem("luckyStyleStore") || "null");
+    let store = {
+      ...DEFAULT_DATA,
+      ...(savedStore || {}),
+      categories: Array.isArray(savedStore?.categories) && savedStore.categories.length > 0 ? savedStore.categories : [...DEFAULT_DATA.categories],
+      collectionImages: Array.isArray(savedStore?.collectionImages) ? savedStore.collectionImages : [...DEFAULT_COLLECTION_IMAGES],
+      coupons: Array.isArray(savedStore?.coupons) ? savedStore.coupons : [...DEFAULT_DATA.coupons],
+      products: Array.isArray(savedStore?.products) && savedStore.products.length > 0 ? savedStore.products : [...DEFAULT_PRODUCTS],
+      delivery: {
+        ...DEFAULT_DATA.delivery,
+        ...(savedStore?.delivery || {}),
+        districts: { ...buildDefaultDistrictRates(), ...(savedStore?.delivery?.districts || {}) }
+      },
+      payments: Array.isArray(savedStore?.payments) && savedStore.payments.length > 0 ? savedStore.payments : [...DEFAULT_DATA.payments],
+      promo: { ...DEFAULT_DATA.promo, ...(savedStore?.promo || {}) },
+      chats: Array.isArray(savedStore?.chats) ? savedStore.chats : [],
+      orders: Array.isArray(savedStore?.orders) ? savedStore.orders : [],
+      cart: Array.isArray(savedStore?.cart) ? savedStore.cart : []
+    };
+
+    function saveStore() {
+      localStorage.setItem("luckyStyleStore", JSON.stringify(store));
+    }
+
+    function showAdminSection(secId, btn) {
+      document.querySelectorAll(".admin-sec").forEach(s => s.classList.remove("active"));
+      document.getElementById(secId).classList.add("active");
+      document.querySelectorAll("header button:not(#logoutBtn)").forEach(b => {
+        b.className = "px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-700 text-white whitespace-nowrap";
+      });
+      if (btn) btn.className = "px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-[#0056d2] whitespace-nowrap";
+    }
+
+    function handleHotDealFileUpload(event) {
+      const file = event?.target?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        document.getElementById("admHotDealImg").value = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function saveHotDealSettings() {
+      const tag = (document.getElementById("admHotDealTag").value || "").trim() || "HOT DEAL";
+      const prodId = Number(document.getElementById("admHotDealProduct").value || 0);
+      const selectedProd = store.products.find(p => p.id === prodId) || store.products[0];
+      const customImg = (document.getElementById("admHotDealImg").value || "").trim();
+
+      store.promo = {
+        tag,
+        productId: selectedProd ? selectedProd.id : null,
+        img: customImg || selectedProd?.img1 || DEFAULT_DATA.promo.img
+      };
+      saveStore();
+      renderAdminAll();
+      alert("হট ডিল সেটিংস সেভ হয়েছে!");
+    }
+
+    function handleBannerFileUpload(event) {
+      const file = event?.target?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        document.getElementById("admBannerImgUrl").value = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function saveBannerSettings() {
+      store.bannerBadge = (document.getElementById("admBannerBadge").value || "").trim() || "MEGA DEAL";
+      store.bannerTitle = (document.getElementById("admBannerTitle").value || "").trim() || "স্টাইলিশ ফ্যাশন কালেকশন";
+      store.bannerSubtitle = (document.getElementById("admBannerSubtitle").value || "").trim() || "সারা বাংলাদেশে দ্রুত হোম ডেলিভারি";
+      store.bannerImage = (document.getElementById("admBannerImgUrl").value || "").trim();
+      saveStore();
+      alert("ব্যানার সেটিংস সেভ হয়েছে!");
+    }
+
+    function handleCollectionFileUpload(event) {
+      const file = event?.target?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        document.getElementById("newCollectionImgUrl").value = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function addCollectionImage() {
+      const input = document.getElementById("newCollectionImgUrl");
+      const url = (input.value || "").trim();
+      if (!url) return alert("ইমেজ URL বা ফাইল দিন।");
+      store.collectionImages.push(url);
+      input.value = "";
+      saveStore();
+      renderAdminAll();
+    }
+
+    function deleteCollectionImage(idx) {
+      store.collectionImages.splice(idx, 1);
+      saveStore();
+      renderAdminAll();
+    }
+
+    function adminAddCategory() {
+      const input = document.getElementById("newCategoryName");
+      const name = (input.value || "").trim();
+      if (!name) return;
+      if (!store.categories.includes(name)) {
+        store.categories.push(name);
+        saveStore();
+        renderAdminAll();
+      }
+      input.value = "";
+    }
+
+    function adminDeleteCategory(idx) {
+      if (!confirm(`"${store.categories[idx]}" ক্যাটাগরিটি ডিলিট করতে চান?`)) return;
+      store.categories.splice(idx, 1);
+      saveStore();
+      renderAdminAll();
+    }
+
+    function adminAddProduct() {
+      const name = (document.getElementById("pName").value || "").trim();
+      const category = document.getElementById("pCategory").value;
+      const price = Number(document.getElementById("pPrice").value);
+      const oldPrice = Number(document.getElementById("pOldPrice").value || 0);
+      const stock = Number(document.getElementById("pStock").value || 15);
+      const img1 = (document.getElementById("pImg1").value || "").trim() || "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=400";
+      const img2 = (document.getElementById("pImg2").value || "").trim() || img1;
+      const sizes = (document.getElementById("pSizes").value || "").split(",").map(s => s.trim()).filter(Boolean);
+      const colors = (document.getElementById("pColors").value || "").split(",").map(c => c.trim()).filter(Boolean);
+
+      if (!name || !price) return alert("প্রোডাক্টের নাম এবং মূল্য দিন!");
+      store.products.unshift({
+        id: Date.now(), name, category, price, oldPrice, stock, sold: 0,
+        img1, img2, sizes: sizes.length ? sizes : ["Standard"], colors: colors.length ? colors : ["Default"]
+      });
+      saveStore();
+      renderAdminAll();
+      alert("প্রোডাক্ট যুক্ত হয়েছে!");
+    }
+
+    function openEditProductModal(id) {
+      const p = store.products.find(item => item.id === id);
+      if (!p) return;
+      document.getElementById("editPId").value = p.id;
+      document.getElementById("editPName").value = p.name || "";
+      document.getElementById("editPCategory").innerHTML = (store.categories || [])
+        .map(c => `<option value="${c}" ${p.category === c ? "selected" : ""}>${c}</option>`)
+        .join("");
+      document.getElementById("editPPrice").value = p.price || 0;
+      document.getElementById("editPOldPrice").value = p.oldPrice || 0;
+      document.getElementById("editPStock").value = p.stock || 0;
+      document.getElementById("editPSold").value = p.sold || 0;
+      document.getElementById("editPImg1").value = p.img1 || "";
+      document.getElementById("editPImg2").value = p.img2 || "";
+      document.getElementById("editPSizes").value = (p.sizes || []).join(", ");
+      document.getElementById("editPColors").value = (p.colors || []).join(", ");
+      document.getElementById("editProductModal").style.display = "block";
+    }
+
+    function closeEditProductModal() {
+      document.getElementById("editProductModal").style.display = "none";
+    }
+
+    function saveEditedProduct() {
+      const id = Number(document.getElementById("editPId").value);
+      const p = store.products.find(item => item.id === id);
+      if (!p) return;
+
+      const name = (document.getElementById("editPName").value || "").trim();
+      const price = Number(document.getElementById("editPPrice").value);
+      if (!name || !price) return alert("প্রোডাক্টের নাম এবং মূল্য দিন!");
+
+      p.name = name;
+      p.category = document.getElementById("editPCategory").value;
+      p.price = price;
+      p.oldPrice = Number(document.getElementById("editPOldPrice").value || 0);
+      p.stock = Number(document.getElementById("editPStock").value || 0);
+      p.sold = Number(document.getElementById("editPSold").value || 0);
+      p.img1 = (document.getElementById("editPImg1").value || "").trim() || p.img1;
+      p.img2 = (document.getElementById("editPImg2").value || "").trim() || p.img1;
+      const sizes = (document.getElementById("editPSizes").value || "").split(",").map(s => s.trim()).filter(Boolean);
+      const colors = (document.getElementById("editPColors").value || "").split(",").map(c => c.trim()).filter(Boolean);
+      p.sizes = sizes.length ? sizes : ["Standard"];
+      p.colors = colors.length ? colors : ["Default"];
+
+      saveStore();
+      renderAdminAll();
+      closeEditProductModal();
+      alert("প্রোডাক্ট আপডেট হয়েছে!");
+    }
+
+    function adminDeleteProduct(id) {
+      store.products = store.products.filter(p => p.id !== id);
+      saveStore();
+      renderAdminAll();
+    }
+
+    function adminChangeOrderStatus(orderId, newStatus) {
+      const o = store.orders.find(item => item.orderId === orderId);
+      if (o) {
+        o.status = newStatus;
+        saveStore();
+        renderAdminAll();
+      }
+    }
+
+    function renderDistrictInputs() {
+      const container = document.getElementById("districts64Grid");
+      if (!container) return;
+      container.innerHTML = DISTRICTS_64.map((district, idx) => {
+        const val = Number(store.delivery?.districts?.[district] ?? (district === "ঢাকা" ? 60 : 120));
+        return `
+          <div class="flex items-center justify-between gap-2 border rounded-lg px-2.5 py-1.5 bg-gray-50">
+            <span class="font-semibold truncate">${idx + 1}. ${district}</span>
+            <input type="number" data-district="${district}" value="${val}" class="district-charge-input w-20 border rounded px-2 py-1 bg-white text-right font-semibold" />
+          </div>
+        `;
+      }).join("");
+    }
+
+    function applyBulkDistrictCharge() {
+      const bulkVal = Number(document.getElementById("bulkDistrictCharge").value);
+      if (isNaN(bulkVal) || bulkVal < 0) return alert("সঠিক ডেলিভারি চার্জ দিন।");
+      document.querySelectorAll(".district-charge-input").forEach(inp => {
+        inp.value = bulkVal;
+      });
+    }
+
+    function adminSaveAllDistricts() {
+      const updated = {};
+      document.querySelectorAll(".district-charge-input").forEach(inp => {
+        const d = inp.getAttribute("data-district");
+        const rate = Number(inp.value);
+        if (d && !isNaN(rate) && rate >= 0) {
+          updated[d] = rate;
+        }
+      });
+      store.delivery.districts = { ...buildDefaultDistrictRates(), ...updated };
+      if (updated["ঢাকা"] !== undefined) store.delivery.inside = updated["ঢাকা"];
+      saveStore();
+      alert("৬৪টি জেলার ডেলিভারি চার্জ সেভ হয়েছে!");
+    }
+
+    function adminAddCoupon() {
+      const code = (document.getElementById("newCouponCode").value || "").trim().toUpperCase();
+      const pct = Number(document.getElementById("newCouponPercent").value || 0);
+      if (!code || pct <= 0 || pct > 90) return alert("সঠিক কুপন কোড এবং ১-৯০% এর মধ্যে ডিসকাউন্ট দিন।");
+      store.coupons = store.coupons.filter(c => c.code !== code);
+      store.coupons.push({ code, discountPercent: pct, active: true });
+      document.getElementById("newCouponCode").value = "";
+      document.getElementById("newCouponPercent").value = "";
+      saveStore();
+      renderAdminAll();
+    }
+
+    function adminDeleteCoupon(idx) {
+      store.coupons.splice(idx, 1);
+      saveStore();
+      renderAdminAll();
+    }
+
+    function adminTogglePayment(idx) {
+      store.payments[idx].enabled = !store.payments[idx].enabled;
+      saveStore();
+      renderAdminAll();
+    }
+
+    function adminAddPayment() {
+      const name = (document.getElementById("newPayName").value || "").trim();
+      const instruction = (document.getElementById("newPayDetail").value || "").trim();
+      if (!name || !instruction) return;
+      store.payments.push({ id: "pay_" + Date.now(), name, enabled: true, instruction });
+      document.getElementById("newPayName").value = "";
+      document.getElementById("newPayDetail").value = "";
+      saveStore();
+      renderAdminAll();
+    }
+
+    function adminReplyChat(chatId) {
+      const input = document.getElementById("adminReplyInput_" + chatId);
+      const replyText = (input?.value || "").trim();
+      if (!replyText) return;
+      const target = store.chats.find(c => c.id === chatId);
+      if (target) {
+        target.reply = replyText;
+        saveStore();
+        renderAdminAll();
+        alert("রিপ্লাই সেভ হয়েছে!");
+      }
+    }
+
+    function renderAdminAll() {
+      document.getElementById("admHotDealTag").value = store.promo?.tag || "HOT DEAL";
+      document.getElementById("admHotDealImg").value = store.promo?.img || "";
+      const hotDealSelect = document.getElementById("admHotDealProduct");
+      hotDealSelect.innerHTML = store.products.length === 0
+        ? `<option value="">কোনো প্রোডাক্ট নেই</option>`
+        : store.products.map(p => `<option value="${p.id}" ${String(store.promo?.productId) === String(p.id) ? "selected" : ""}>${p.name} (৳${p.price})</option>`).join("");
+
+      document.getElementById("admBannerBadge").value = store.bannerBadge || "MEGA DEAL";
+      document.getElementById("admBannerTitle").value = store.bannerTitle || "স্টাইলিশ ফ্যাশন কালেকশন";
+      document.getElementById("admBannerSubtitle").value = store.bannerSubtitle || "সারা বাংলাদেশে দ্রুত হোম ডেলিভারি";
+      document.getElementById("admBannerImgUrl").value = store.bannerImage || "";
+
+      document.getElementById("adminCollectionList").innerHTML = (store.collectionImages || []).map((url, idx) => `
+        <div class="relative rounded-lg overflow-hidden border h-24 bg-gray-50">
+          <img src="${url}" class="w-full h-full object-cover" />
+          <button onclick="deleteCollectionImage(${idx})" class="absolute top-1 right-1 bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded">Delete</button>
+        </div>
+      `).join("");
+
+      document.getElementById("adminCategoryList").innerHTML = (store.categories || []).map((cat, idx) => `
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-[#0056d2] text-xs font-bold border border-blue-200">
+          <span>${cat}</span>
+          <button onclick="adminDeleteCategory(${idx})" class="text-red-600 font-bold" title="Delete">✕</button>
+        </span>
+      `).join("");
+
+      document.getElementById("pCategory").innerHTML = (store.categories || []).map(c => `<option value="${c}">${c}</option>`).join("");
+
+      document.getElementById("adminProductList").innerHTML = store.products.length === 0
+        ? `<p class="text-xs text-gray-500">কোনো প্রোডাক্ট নেই।</p>`
+        : store.products.map(p => `
+            <div class="flex items-center justify-between gap-2 border rounded-lg p-2.5 text-xs">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <img src="${p.img1}" class="w-11 h-11 rounded object-cover border shrink-0" />
+                <div class="truncate">
+                  <strong>${p.name}</strong>
+                  <div class="text-gray-500">${p.category} · ৳${p.price} · স্টক: ${p.stock}</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="openEditProductModal(${p.id})" class="px-2.5 py-1 rounded bg-blue-100 text-[#0056d2] font-bold">Edit</button>
+                <button onclick="adminDeleteProduct(${p.id})" class="px-2.5 py-1 rounded bg-red-100 text-red-700 font-bold">Delete</button>
+              </div>
+            </div>
+          `).join("");
+
+      const statuses = ["Pending", "To Pay", "To Ship", "To Receive", "Cancelled"];
+      document.getElementById("adminOrderList").innerHTML = store.orders.length === 0
+        ? `<p class="text-gray-500">কোনো অর্ডার নেই।</p>`
+        : store.orders.map(o => `
+            <div class="border rounded-lg p-3 bg-gray-50 space-y-1.5">
+              <div class="flex justify-between font-bold">
+                <span class="text-[#0056d2]">#${o.orderId} - ${o.customer?.name || "Customer"} (${o.customer?.phone || ""})</span>
+                <span>৳${o.total}</span>
+              </div>
+              <div class="text-gray-600">ঠিকানা: ${o.customer?.address || ""} · পেমেন্ট: ${o.paymentMethod} (${o.trxId})</div>
+              ${o.coupon ? `<div class="text-emerald-700 font-semibold">কুপন: ${o.coupon}</div>` : ""}
+              <div class="flex items-center justify-between pt-1">
+                <span class="text-gray-500">${o.date} · বর্তমান স্ট্যাটাস: <strong>${o.status || "Pending"}</strong></span>
+                <select onchange="adminChangeOrderStatus('${o.orderId}', this.value)" class="border rounded px-2 py-1 bg-white font-semibold">
+                  ${statuses.map(st => `<option value="${st}" ${(o.status || "Pending")===st?'selected':''}>${st}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+          `).join("");
+
+      renderDistrictInputs();
+
+      document.getElementById("adminCouponList").innerHTML = (store.coupons || []).map((c, idx) => `
+        <div class="flex items-center justify-between border rounded-lg px-3 py-2">
+          <span><strong>${c.code}</strong> — <strong>${c.discountPercent}%</strong> ডিসকাউন্ট</span>
+          <button onclick="adminDeleteCoupon(${idx})" class="text-red-600 font-bold">Delete</button>
+        </div>
+      `).join("");
+
+      document.getElementById("adminPaymentList").innerHTML = store.payments.map((pm, idx) => `
+        <div class="flex items-center justify-between border rounded-lg p-2.5">
+          <div><strong>${pm.name}</strong><div class="text-gray-500">${pm.instruction}</div></div>
+          <button onclick="adminTogglePayment(${idx})" class="px-3 py-1 rounded text-white font-bold ${pm.enabled ? 'bg-[#0056d2]' : 'bg-gray-500'}">${pm.enabled ? 'ON' : 'OFF'}</button>
+        </div>
+      `).join("");
+
+      document.getElementById("adminChatList").innerHTML = (store.chats || []).length === 0
+        ? `<p class="text-gray-500">কোনো কাস্টমার মেসেজ নেই।</p>`
+        : store.chats.map(c => `
+            <div class="border rounded-lg p-3 bg-gray-50 space-y-2">
+              <div class="flex justify-between font-bold text-[#0056d2]"><span>${c.sender || "Customer"}</span><span class="text-gray-400 text-[11px]">${c.time || ""}</span></div>
+              <p class="bg-white p-2 rounded border"><strong>Customer:</strong> ${c.text}</p>
+              ${c.reply ? `<p class="bg-emerald-50 border border-emerald-200 p-2 rounded text-emerald-800"><strong>Admin Reply:</strong> ${c.reply}</p>` : ""}
+              <div class="flex gap-2">
+                <input id="adminReplyInput_${c.id}" type="text" value="${c.reply || ""}" placeholder="রিপ্লাই লিখুন..." class="flex-1 border rounded-lg px-3 py-1.5 bg-white" />
+                <button onclick="adminReplyChat(${c.id})" class="bg-[#0056d2] text-white font-bold px-3.5 py-1.5 rounded-lg">রিপ্লাই</button>
+              </div>
+            </div>
+          `).join("");
+    }
+  </script>
+
+  <!-- Firebase Authentication (Email/Password) Login & Logout -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      onAuthStateChanged,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyD3IIdJw84bJhXAUW7Plx-znYS7WG79mEM",
+      authDomain: "lucky-style-creation.firebaseapp.com",
+      projectId: "lucky-style-creation",
+      storageBucket: "lucky-style-creation.firebasestorage.app",
+      messagingSenderId: "742202606355",
+      appId: "1:742202606355:web:ae641583a01ac2417c10e6"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+
+    const loginScreen = document.getElementById("adminLoginScreen");
+    const panelWrapper = document.getElementById("adminPanelWrapper");
+    const loginForm = document.getElementById("adminLoginForm");
+    const emailInput = document.getElementById("adminLoginEmail");
+    const passwordInput = document.getElementById("adminLoginPassword");
+    const errorEl = document.getElementById("adminLoginError");
+    const loginBtn = document.getElementById("adminLoginBtn");
+    const currentUserEmailEl = document.getElementById("adminCurrentUserEmail");
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        loginScreen.classList.add("hidden");
+        panelWrapper.classList.remove("hidden");
+        currentUserEmailEl.textContent = `Logged in: ${user.email}`;
+        renderAdminAll();
+      } else {
+        panelWrapper.classList.add("hidden");
+        loginScreen.classList.remove("hidden");
+      }
+    });
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errorEl.classList.add("hidden");
+      errorEl.textContent = "";
+
+      const email = (emailInput.value || "").trim();
+      const password = passwordInput.value || "";
+
+      if (!email || !password) {
+        errorEl.textContent = "ইমেইল এবং পাসওয়ার্ড দিন।";
+        errorEl.classList.remove("hidden");
+        return;
+      }
+
+      loginBtn.disabled = true;
+      loginBtn.textContent = "লগইন হচ্ছে...";
+
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+        passwordInput.value = "";
+      } catch (err) {
+        console.error("Login error:", err);
+        errorEl.textContent = "লগইন ব্যর্থ হয়েছে। সঠিক ইমেইল ও পাসওয়ার্ড দিন।";
+        errorEl.classList.remove("hidden");
+      } finally {
+        loginBtn.disabled = false;
+        loginBtn.textContent = "লগইন করুন";
+      }
+    });
+
+    window.adminLogout = async function () {
+      if (!confirm("আপনি কি অ্যাডমিন প্যানেল থেকে লগআউট করতে চান?")) return;
+      try {
+        await signOut(auth);
+        localStorage.removeItem("adminLoggedIn");
+        localStorage.removeItem("adminSession");
+        sessionStorage.clear();
+      } catch (err) {
+        console.error("Logout error:", err);
+        alert("লগআউট করতে সমস্যা হয়েছে, আবার চেষ্টা করুন।");
+      }
+    };
+  </script>
+</body>
+</html>
